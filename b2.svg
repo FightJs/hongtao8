@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="168" viewBox="0 0 120 168">
+<defs><pattern id="lace" width="24" height="24" patternUnits="userSpaceOnUse"><rect width="24" height="24" fill="#851d20"/><path d="M0 12 12 0 24 12 12 24Z" fill="#ad272b" stroke="#fff2d1" stroke-width="2.7"/><path d="M7 12 12 7 17 12 12 17Z" fill="#ffebbf"/></pattern></defs>
+<rect width="120" height="168" rx="8" fill="#fff3dd"/><rect x="6" y="6" width="108" height="156" rx="5" stroke-width="3" fill="url(#lace)" stroke="#862023"/>
+<rect x="10" y="10" width="100" height="148" rx="3" fill="none" stroke="#ffedcb" stroke-width="2"/>
+<path d="M60 46 90 84 60 122 30 84Z" fill="#761a1b" stroke="#fff1cb" stroke-width="4"/><path fill="#ffedca" d="M60 102C13 66 58 62 60 77 62 62 107 66 60 102Z"/>
+</svg>
