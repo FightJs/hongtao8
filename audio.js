@@ -1,4 +1,4 @@
-import voices from './voice.js'
+import voices from './voice.js?v=2.1'
 // Short, dry mono cues. Synthesis is local and needs no network, files or worklets.
 const RATE = 32000, TAU = Math.PI * 2
 const duration = { shuffle: .88, deal: .128, play: .22, rustle: .19, click: .075,
@@ -7,7 +7,7 @@ const buffers = new Map(), last = new Map()
 let ctx, output, fx = true, voice = true, utterance
 const rand = (min, max) => min + Math.random() * (max - min)
 
-function render(name) {
+function render(name,ctx) {
   const clip = ctx.createBuffer(1, Math.ceil(RATE * duration[name]), RATE)
   const dst = clip.getChannelData(0)
   // Resonant surface modes. The sweep is steepest at impact.
@@ -124,13 +124,11 @@ export function unlock() {
       const Audio = window.AudioContext || window.webkitAudioContext
       if (!Audio) return
       ctx = new Audio()
-      buffers.clear()
       output = ctx.createGain()
       output.gain.value = fx ? .74 : 0
       output.connect(ctx.destination)
     }
     if (ctx.state !== 'running') ctx.resume().catch(()=>{})
-    if(voice&&!cached.size)preload()
   } catch { /* Audio is optional on restricted devices. */ }
 }
 
@@ -139,6 +137,7 @@ export function configure(fxEnabled, voiceEnabled) {
   voice = Boolean(voiceEnabled)
   if (output) output.gain.setTargetAtTime(fx ? .74 : 0, ctx.currentTime, .006)
   if (!voice && utterance) {utterance.stop();utterance=undefined}
+  if (!voice && talk) {talk.stop();talk=undefined}
 }
 
 export function sound(name) {
@@ -148,7 +147,7 @@ export function sound(name) {
   if (now - (last.get(name) ?? -1) < spacing) return
   last.set(name, now)
   const key = name + (['deal','play','rustle'].includes(name) ? Math.floor(rand(0,4)) : 0)
-  if (!buffers.has(key)) buffers.set(key,render(name))
+  if (!buffers.has(key)) buffers.set(key,render(name,ctx))
   const source = ctx.createBufferSource()
   source.buffer = buffers.get(key)
   if (['shuffle','deal','play','rustle'].includes(name)) source.playbackRate.value = rand(.95,1.05)
@@ -157,29 +156,41 @@ export function sound(name) {
 }
 
 const cached=new Map()
-let seq=0, pass=0
-async function clip(key){
- const f=voices[key]
- if(!f)return null
- if(!cached.has(f)){
-  cached.set(f,fetch('./sounds/'+f).then(r=>r.arrayBuffer()).then(b=>ctx.decodeAudioData(b)).catch(()=>{cached.delete(f);return null}))
+let pass=0, count=0, talk
+export async function warmSound(files,advance){
+ const Offline=window.OfflineAudioContext||window.webkitOfflineAudioContext
+ const Real=window.AudioContext||window.webkitAudioContext
+ if(!Offline&&!Real)return
+ const temp=Offline?new Offline(1,1,32000):new Real()
+ const list=Object.values(voices)
+ while(list.length){
+  await Promise.all(list.splice(0,4).map(async f=>{
+   const buf=await new Promise((ok,fail)=>temp.decodeAudioData(files.get(f),ok,fail))
+   cached.set(f,buf);advance()
+  }))
  }
- return cached.get(f)
+ for(const name of Object.keys(duration)){
+  const n=['deal','play','rustle'].includes(name)?4:1
+  for(let i=0;i<n;i++)buffers.set(name+i,render(name,temp))
+  await new Promise(r=>setTimeout(r,0))
+ }
+ if(!Offline)await temp.close()
 }
-async function preload(){
- const list=['pass4','pass3','一对3','红桃八','双红八',...Object.keys(voices)]
- while(list.length&&voice)await Promise.all(list.splice(0,4).map(clip))
-}
-export async function speak(text){
+export function speak(text){
  if(!ctx||!voice)return
- const id=++seq
- const key=text==='不要'?['pass4','pass3'][pass++%2]:text.replace(/^(\d+)张.*炸$/,'$1炸')
- const buf=await clip(key)
- if(!buf||id!==seq||!voice)return
- if(utterance)utterance.stop()
- const src=ctx.createBufferSource(), vol=ctx.createGain()
- src.buffer=buf;src.playbackRate.value=rand(.96,1.04)
- vol.gain.value=.88;src.connect(vol).connect(ctx.destination)
- src.onended=()=>{if(utterance===src)utterance=undefined}
- src.start();utterance=src
+ const chat=text.startsWith('chat')
+ const key=text==='不要'?['pass3','no1','no2','pass4','no5','no3'][pass++%6]:text.replace(/^(\d+)张.*炸$/,'$1炸')
+ const buf=cached.get(voices[key])
+ if(!buf)return
+ const old=chat?talk:utterance
+ if(old){try{old.stop()}catch{}}
+ const src=ctx.createBufferSource(),vol=ctx.createGain()
+ src.buffer=buf
+ const rate=chat?1:[.96,1.09,.91,1.03,1.12,.98][count++%6]
+ const t=ctx.currentTime
+ src.playbackRate.setValueAtTime(rate,t)
+ src.playbackRate.linearRampToValueAtTime(rate*(chat?1:count%2?1.065:.945),t+buf.duration*.8)
+ vol.gain.value=chat?.66:.86;src.connect(vol).connect(ctx.destination)
+ src.onended=()=>{if(utterance===src)utterance=undefined;if(talk===src)talk=undefined}
+ src.start();if(chat)talk=src;else utterance=src
 }

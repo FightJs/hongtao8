@@ -142,9 +142,10 @@ function end(g, reason, winner) {
   g.ended = { reason, raw, remain, win: g.team.map((t) => !!t === !!g.team[winner]), team: g.team, solo: g.solo, hands: g.hands };
   g.deadline = 0;
 }
-function settle(g) {
+function settle(g, now) {
   g.scores[g.actor] += g.desk;
   g.taken = { by: g.actor, points: g.desk, step: g.step };
+  if (g.desk > 0) g.lastScore = { ...g.taken, at: now };
   g.pile.push(...g.trick.filter((c) => !points([c.id])));
   g.trick = [];
   g.desk = 0;
@@ -182,10 +183,10 @@ function play(g, i, cards, kind, now) {
       if (g.solo !== -1) return end(g, "\u4E00\u6253\u4E09", i);
       if (g.order.length === 2 && !!g.team[i] === !!g.team[g.order[0]]) return end(g, "\u53CC\u6263", i);
     }
-    if (move.t === "double" || move.t === "one" && move.r === 18 || g.order.length === 4) return settle(g);
+    if (move.t === "double" || move.t === "one" && move.r === 18 || g.order.length === 4) return settle(g, now);
   } else g.pass.push(i);
   const j = next(g, i);
-  if (j === g.actor || g.pass.includes(j)) return settle(g);
+  if (j === g.actor || g.pass.includes(j)) return settle(g, now);
   g.turn = j;
 }
 function publicGame(g, i) {
@@ -377,6 +378,23 @@ function apply(r, a, now) {
     } else if (a.op === "auto") {
       check(r.phase === "play");
       p.auto = !p.auto;
+    } else if (a.op === "chat") {
+      check(["sort", "play"].includes(r.phase) && Number.isInteger(a.msg) && a.msg >= 0 && a.msg < 15);
+      g.chat ??= {};
+      check(!g.chat[i] || now - g.chat[i].at >= 1700, "\u7A0D\u7B49\u4E00\u4E0B\u518D\u53D1\u5427");
+      g.chat[i] = { at: now, msg: a.msg };
+    } else if (a.op === "push") {
+      check(r.phase === "play" && Array.isArray(a.batch) && a.batch.length <= 108);
+      const index = new Map(g.pile.map((c) => [c.id, c]));
+      for (const row of a.batch) {
+        check(Array.isArray(row) && row.length === 3 && row.every(Number.isInteger));
+        const [id, x, y] = row, c = index.get(id);
+        if (!c || c.until > now && c.holder !== i) continue;
+        c.x = Math.max(1, Math.min(x, 99));
+        c.y = Math.max(4, Math.min(y, 96));
+        c.holder = i;
+        c.until = now + 320;
+      }
     } else if (a.op === "move") {
       check(r.phase === "play");
       const k = g.pile.findIndex((c2) => c2.id === a.card);
@@ -412,23 +430,31 @@ function view(r, key, now) {
 
 // solo.mjs
 var name = "h8.practice";
+var live;
 function practice(a) {
   const now = Date.now();
   try {
     let room;
     if (a.op === "create") room = create("solo", a, now);
     else {
-      room = JSON.parse(localStorage.getItem(name));
+      room = live || JSON.parse(localStorage.getItem(name));
       if (!room || now - room.updated > 18e5) return { error: "\u7EC3\u4E60\u5DF2\u8FC7\u671F" };
       if (a.op === "leave") {
+        live = null;
         localStorage.removeItem(name);
         return { left: true };
       }
       apply(room, a, now);
     }
-    room.updated = now;
-    localStorage.setItem(name, JSON.stringify(room));
-    return view(room, a.key, now);
+    const dirty = a.op !== "sync" || !live || live.updated + 5e3 < now || live.lastStep !== room.g.step || live.lastPhase !== room.phase;
+    live = room;
+    if (dirty) {
+      room.updated = now;
+      room.lastPhase = room.phase;
+      room.lastStep = room.g.step;
+      localStorage.setItem(name, JSON.stringify(room));
+    }
+    return structuredClone(view(room, a.key, now));
   } catch (e) {
     return { error: e.message };
   }
