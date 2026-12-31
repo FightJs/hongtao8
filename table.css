@@ -133,8 +133,8 @@ summary{cursor:pointer;margin-top:12px}
 .latest{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);display:flex;width:max-content;filter:drop-shadow(1px 5px 5px #21080077);animation:slap .2s ease-out}
 @keyframes slap{from{scale:1.06;opacity:.7}}
 .played+.played{margin-left:calc(var(--tablecard)*-.52)}
-.latest span,.message,.type span,.choice{background:#311609e8;box-shadow:0 2px 9px #26090055;border-radius:10px;padding:5px 13px;color:#ffe6b2}
-.latest span{position:absolute;top:calc(100% + 5px);left:50%;transform:translateX(-50%);font-size:14px;white-space:nowrap}
+.latest > span,.message,.type span,.choice{background:#311609e8;box-shadow:0 2px 9px #26090055;border-radius:10px;padding:5px 13px;color:#ffe6b2}
+.latest > span{position:absolute;top:calc(100% + 5px);left:50%;transform:translateX(-50%);font-size:14px;white-space:nowrap}
 .message{position:absolute;top:60%;left:50%;transform:translate(-50%,-50%);background:none;box-shadow:none;font:normal 35px/1.45 var(--brush);color:#ffebc8;text-align:center;pointer-events:none;text-shadow:0 2px 4px #240b00}
 .message small{display:block;font:15px/1.6 -apple-system,"PingFang SC",sans-serif}
 .message.concise{background:#2a0f0599;font:600 17px/1.7 -apple-system,sans-serif;border-radius:12px;padding:8px 18px;white-space:nowrap}
@@ -198,7 +198,7 @@ summary{cursor:pointer;margin-top:12px}
 @media(max-width:770px) and (max-height:700px){
  .board{--cw:min(13vw,10.3dvh)}
  .desk{top:111px}.top{top:56px}.person .avatar{width:37px}
- .message,.pilearea{top:66%}.latest span{font-size:12px;padding:3px 8px}
+ .message,.pilearea{top:66%}.latest > span{font-size:12px;padding:3px 8px}
 }
 @media(max-height:540px) and (orientation:landscape){
  .home .center{padding:0}.fan{--w:21dvh;margin:2dvh 0}
@@ -216,8 +216,8 @@ summary{cursor:pointer;margin-top:12px}
  .code,.navbtn{width:auto;padding:0 10px}
  .desk{top:13px;left:72%;font-size:13px;padding:3px 8px}.desk b{font-size:14px}
  .type{left:74%;bottom:var(--bot)}
- .person .meta b,.person .meta span,.actions strong,.latest span{font-size:13px}
- .pilearea,.message{top:56%}.latest span{top:95%;padding:2px 8px}
+ .person .meta b,.person .meta span,.actions strong,.latest > span{font-size:13px}
+ .pilearea,.message{top:56%}.latest > span{top:95%;padding:2px 8px}
  .self{gap:6px}.left,.right{gap:3px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
@@ -253,7 +253,7 @@ summary{cursor:pointer;margin-top:12px}
 .discard{filter:brightness(.74) sepia(.25);transition:filter .12s}
 .discard:hover,.discard:active{filter:none}
 .spent{filter:brightness(.79) sepia(.14)}
-.latest span{background:#341609e8;border:1px solid #cba16c7a;border-radius:6px;box-shadow:none;color:#fff0cd;font-weight:600}
+.latest > span{background:#341609e8;border:1px solid #cba16c7a;border-radius:6px;box-shadow:none;color:#fff0cd;font-weight:600}
 .played+.played{margin-left:calc(var(--tablecard)*-.57)}
 .latest.many{--tablecard:min(9.4dvh,8vw)}
 .played,.handcard{background:linear-gradient(135deg,#fffefb,#fff9f2 70%,#f6ecdf);overflow:hidden;border:1px solid #d8c9b7}
@@ -277,7 +277,7 @@ summary{cursor:pointer;margin-top:12px}
  .actions button{min-width:96px}
  .actions{gap:16px}
  .person .meta b{font-size:17px}
- .latest span{font-size:15px}
+ .latest > span{font-size:15px}
  .pilearea{height:51%;top:61%}
  .desk{top:calc(12dvh + 13px)}
 }
@@ -329,7 +329,7 @@ summary{cursor:pointer;margin-top:12px}
  .person .avatar{width:37px}.pilearea{top:63%}
  .board{--tablecard:min(15vw,9.5dvh);--cw:min(13.7vw,9dvh)}
  .message{top:64%;font-size:20px}.message small{font-size:13px}
- .latest span{font-size:12px;top:95%;padding:2px 6px}
+ .latest > span{font-size:12px;top:95%;padding:2px 6px}
 }
 @media(max-width:360px){
  .controls nav .round{width:39px;height:39px}.controls nav{gap:3px}.person .meta span{font-size:12px}
@@ -588,7 +588,7 @@ body.wide .pilearea,body.wide .message{top:61%;width:58%;height:50%}
 body.wide .message{height:auto;font-size:23px}
 body.wide .message.concise{width:auto;font-size:15px;line-height:1.35;padding:5px 12px}
 body.wide .message small{font-size:13px}
-body.wide .latest span{font-size:12px;top:98%;padding:2px 8px}
+body.wide .latest > span{font-size:12px;top:98%;padding:2px 8px}
 body.wide .latest.many{--tablecard:min(calc(var(--sh)*.13),calc(var(--sw)*.075))}
 body.wide .latest.many .played+.played{margin-left:calc(var(--tablecard)*-.52)}
 body.wide dialog{padding:14px 20px 18px}
@@ -639,7 +639,7 @@ body.tight.arranging .type,body.wide .arranging .type{left:50%;bottom:var(--bot)
 body.wide .home .fan{height:calc(var(--w)*1.84)}
 .message.nextlead{font-size:14px;padding:3px 12px;animation:leadOut 2.3s forwards}
 @keyframes leadOut{0%,73%{opacity:1}100%{opacity:0}}
-.felt:has(.sweeping) :is(.message,.latest span){visibility:hidden}
+.felt:has(.sweeping) :is(.message,.latest > span){visibility:hidden}
 .actions .guide{color:#ffedbd;font-size:15px}
 body.tight .actions .guide{font-size:13px}
 body.wide .message.nextlead{padding:3px 10px}
@@ -657,3 +657,16 @@ body.tight .gamebar nav{gap:3px}
 body .card img{left:16%;top:13%;width:68%;height:74%}
 body .card:has(.joker) img{top:10%;height:80%}
 body .card .index small{font-size:21cqw}
+
+/* Fit inside the exposed left corner even in a tightly stacked hand. */
+.cardPoints{
+ position:absolute;left:1%;top:37%;width:24%;aspect-ratio:1;
+ display:grid;place-items:center;border-radius:50%;
+ background:linear-gradient(145deg,#ffe89d,#efb34a);
+ box-shadow:inset 0 0 0 .95cqw #b67c22,inset 0 0 0 2cqw #ffe7a1;
+ color:#583008;font:800 16.5cqw/1 Arial,sans-serif;
+ letter-spacing:-.06em;padding-right:.05em;pointer-events:none;z-index:1
+}
+@media(max-width:600px),(max-height:560px){
+ .cardPoints{font-size:18cqw;box-shadow:inset 0 0 0 .8cqw #bf842a}
+}

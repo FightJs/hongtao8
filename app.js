@@ -1,8 +1,8 @@
-import {asset,loadAssets,reveal} from './preload.js?v=2.1'
-import {suit,face,rank,sort,combos,moves,points} from './rules.js?v=2.1'
-import icons from './icons.js?v=2.1'
-import {configure,unlock,sound,speak} from './audio.js?v=2.1'
-import qr from './qr.js?v=2.1'
+import {asset,loadAssets,reveal} from './preload.js?v=2.2'
+import {suit,face,rank,sort,combos,moves,points,value} from './rules.js?v=2.2'
+import icons from './icons.js?v=2.2'
+import {configure,unlock,sound,speak} from './audio.js?v=2.2'
+import qr from './qr.js?v=2.2'
 const $=s=>document.querySelector(s),root=$('#root')
 const rand=n=>Math.floor(Math.random()*n),pick=list=>list[rand(list.length)]
 const local=localStorage
@@ -87,8 +87,10 @@ function handTools(){
 }
 function card(id,cls='',extra=''){
  const r=rank(id),joker=r===16||r===17
+ const score=value(id)
+ const badge=score?`<span class="cardPoints" aria-hidden="true">${score}</span>`:''
  const index=`<b class="index ${joker?'joker':''} ${r===10?'ten':''}">${joker?face(r):face(r)+'<small>'+suit(id)+'︎</small>'}</b>`
- return `<div class="card ${cls} ${r===18?'wild':''} ${r===17||['♥','♦'].includes(suit(id))?'red':''}" data-id="${id}" aria-label="${cn(id)}" ${extra}><img src="${asset('face-'+image(id)+'.svg')}" draggable="false" alt="">${index}${index}</div>`
+ return `<div class="card ${cls} ${r===18?'wild':''} ${r===17||['♥','♦'].includes(suit(id))?'red':''}" data-id="${id}" aria-label="${cn(id)}${score?'，'+score+'分':''}" ${extra}><img src="${asset('face-'+image(id)+'.svg')}" draggable="false" alt="">${index}${badge}${index}</div>`
 }
 
 const ranks=['头游','二游','三游','末游']
@@ -133,7 +135,7 @@ function rules(){
  popup('rules','红桃八玩法',`<article><h3>谁是搭档</h3>四人两副牌，每人 27 张。各持一张 <em>♥8</em> 的两人是一队，打出时才亮明身份。一人拿到两张就一打三，必须第一个走完才能赢。
  <h3>怎么出牌</h3>顺时针出牌，单张、对子、三张只能用更大的同类型牌或炸弹压。可以过牌，再轮到自己还能压。没有顺子、连对和三带牌。<p>♥8 ＞ 大王 ＞ 小王 ＞ 2 ＞ A ＞ K … ＞ 3</p>
  <h3>红桃八与炸弹</h3>♥8 单出只能压单张，任何牌都压不住它。配牌时能代替其他牌，包括王。可拆炸弹，大小王不能混成对子。<p>双红八 ＞ 四王 ＞ 10 炸 … 4 炸 ＞ 五十 K</p>普通炸弹先比张数再比点数。五十 K 不分花色。万能牌只按实际牌面计分。
- <h3>谁来收分</h3>5、10、K 分别值 5、10、10 分。最后无人压牌者收桌分并领出，若已走完，由顺时针下一家领出。出完即定名次。<p>同队包揽前两名直接胜。否则打完第三名的最后一轮，末游已得分和手中余分都归头游。全副 200 分，分多者胜，平分时头游方胜。</p>
+ <h3>谁来收分</h3>金色圆标表示这张牌的分值。5 值 5 分，10 和 K 各值 10 分。最后无人压牌者收桌分并领出，若已走完，由顺时针下一家领出。出完即定名次。<p>同队包揽前两名直接胜。否则打完第三名的最后一轮，末游已得分和手中余分都归头游。全副 200 分，分多者胜，平分时头游方胜。</p>
  <h3>牌桌操作</h3>点按或横滑选牌。点「理牌」后拖动，或先点一张再点目标位置，点「完成」退出。也能长按直接拖。选牌有多种组合时，点击牌型切换。在弃牌堆上划动可以推开一片牌，全桌同步。点笑脸可发表情和语音。手机默认横屏，竖着拿时可切换。每手限时 60 秒，超时自动过牌，领出时自动出最小单张。</article>`)
 }
 function records(){
@@ -156,7 +158,7 @@ function lobby(){
  ${s.swap?.to===s.me?`<div class="request">${s.seats[s.swap.from].nick} 请求换座 ${btn('no','拒绝','light')}${btn('yes','同意','primary')}</div>`:''}</section>`
 }
 const request=async a=>{
- if(a.solo||a.code==='solo')return (await import('./local.js?v=2.1')).practice({...who,...a})
+ if(a.solo||a.code==='solo')return (await import('./local.js?v=2.2')).practice({...who,...a})
  const res=await fetch('https://hongtao8-table-6238.dearzxc17879708798.chatgpt.site/api/table',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...who,...a}),signal:AbortSignal.timeout(9000)})
  if(!res.ok)throw Error('网络连接异常')
  return res.json()
@@ -271,7 +273,8 @@ function label(){
  if(!selected.length)return ''
  const list=combos(selected,state.g.last),c=list.find(x=>x.t===what)||list[0]
  if(!c)return '<span>这手牌不能出</span>'
- return list.length>1?btn('kind',c.name+' · 切换','choice','switch-horizontal'):'<span>'+c.name+'</span>'
+ const total=points(selected),name=c.name+(total?' · '+total+'分':'')
+ return list.length>1?btn('kind',name+' · 切换','choice','switch-horizontal'):'<span>'+name+'</span>'
 }
 function hand(){
  const n=prefs.rows===1?order.length:Math.ceil(order.length/2)
