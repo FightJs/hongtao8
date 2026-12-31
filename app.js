@@ -1,8 +1,8 @@
-import {asset,loadAssets,reveal} from './preload.js?v=2.3'
-import {suit,face,rank,sort,combos,moves,points,value} from './rules.js?v=2.3'
-import icons from './icons.js?v=2.3'
-import {configure,unlock,sound,speak} from './audio.js?v=2.3'
-import qr from './qr.js?v=2.3'
+import {asset,loadAssets,reveal} from './preload.js?v=2.4'
+import {suit,face,rank,sort,combos,moves,points,value} from './rules.js?v=2.4'
+import icons from './icons.js?v=2.4'
+import {configure,unlock,sound,speak} from './audio.js?v=2.4'
+import qr from './qr.js?v=2.4'
 const $=s=>document.querySelector(s),root=$('#root')
 const rand=n=>Math.floor(Math.random()*n),pick=list=>list[rand(list.length)]
 const local=localStorage
@@ -23,7 +23,7 @@ const image=id=>rank(id)===17?'j1':rank(id)===16?'j2':'shcd'[Math.floor(id%54/13
 const cn=id=>(['黑桃','红桃','梅花','方块'][Math.floor(id%54/13)]||'')+face(rank(id))
 const reactions=['👏','😂','👍','😮','😅','🤝','🌹','🍵','好牌啊！','打得漂亮！','让我想一想','快点儿吧！','合作愉快！','再来一局！','这牌有点难打']
 const chatIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 3 22v-7a9 9 0 1 1 4 4Z"/><path d="M8 13q4 5 8 0M9 9v1m6-1v1"/></svg>'
-let arranging=false,picked=null,manualTurn=false,rotated=false
+let arranging=false,multi=false,picked=null,manualTurn=false,rotated=false
 const smallPhone=()=>matchMedia('(max-width:600px) and (orientation:portrait)').matches
 function orient(){
  rotated=!!(smallPhone()&&((state&&prefs.wide!==false)||(!state&&manualTurn)))
@@ -33,7 +33,7 @@ function orient(){
  document.documentElement.style.setProperty('--sw',(rotated?innerHeight:innerWidth)+'px')
  document.documentElement.style.setProperty('--sh',(rotated?innerWidth:innerHeight)+'px')
 }
-addEventListener('resize',orient)
+addEventListener('resize',()=>{orient();if(!drag&&state?.g)paintPile()})
 function toggleWide(){
  if(!state){manualTurn=!manualTurn;prefs.wide=manualTurn;config()}
  else {prefs.wide=!rotated;config()}
@@ -72,11 +72,14 @@ function badges(){
   }else el.querySelector('.gain')?.remove()
  })
 }
-function reorder(from,to){
- if(from!==to&&order.includes(from)&&order.includes(to)){
-  const idx=order.indexOf(to)
-  order.splice(order.indexOf(from),1);order.splice(idx,0,from)
+function reorder(from,to,group=[from]){
+ if(!group.includes(to)&&order.includes(from)&&order.includes(to)){
+  const block=order.filter(id=>group.includes(id))
+  const after=order.indexOf(from)<order.indexOf(to)
+  order=order.filter(id=>!group.includes(id))
+  order.splice(order.indexOf(to)+Number(after),0,...block)
   save('order',{id:orderId,cards:order})
+  if(arranging)selected=[]
  }
  picked=null;render()
 }
@@ -136,7 +139,7 @@ function rules(){
  <h3>怎么出牌</h3>顺时针出牌，单张、对子、三张只能用更大的同类型牌或炸弹压。可以过牌，再轮到自己还能压。没有顺子、连对和三带牌。<p>♥8 ＞ 大王 ＞ 小王 ＞ 2 ＞ A ＞ K … ＞ 3</p>
  <h3>红桃八与炸弹</h3>♥8 单出只能压单张，任何牌都压不住它。配牌时能代替其他牌，包括王。可拆炸弹，大小王不能混成对子。<p>双红八 ＞ 四王 ＞ 10 炸 … 4 炸 ＞ 五十 K</p>普通炸弹先比张数再比点数。五十 K 不分花色。万能牌只按实际牌面计分。
  <h3>谁来收分</h3>金色圆标表示这张牌的分值。5 值 5 分，10 和 K 各值 10 分。最后无人压牌者收桌分并领出，若已走完，由顺时针下一家领出。出完即定名次。<p>同队包揽前两名直接胜。否则打完第三名的最后一轮，末游已得分和手中余分都归头游。全副 200 分，分多者胜，平分时头游方胜。</p>
- <h3>牌桌操作</h3>点按或横滑选牌。点「理牌」后拖动，或先点一张再点目标位置，点「完成」退出。也能长按直接拖。选牌有多种组合时，点击牌型切换。直接划过弃牌堆可推开一片。轻点一张弃牌，再点桌面放下，或按住它单独拖走。再点原牌可取消。位置全桌同步。点笑脸可发表情和语音。手机默认横屏，竖着拿时可切换。每手限时 60 秒，超时自动过牌，领出时自动出最小单张。</article>`)
+ <h3>牌桌操作</h3>点按或横滑选牌。点「理牌」后单张拖动，或先点一张再点目标位置。点「多选」后点选或横滑，再拖动任一已选牌，整组保持原顺序移动。也可以先选好牌再点「理牌」。点「完成」退出。每家打出的牌放在自己面前，金边标出当前要压的牌。选牌有多种组合时，点击牌型切换。直接划过弃牌堆可推开一片。轻点一张弃牌，再点桌面放下，或按住它单独拖走。再点原牌可取消。位置全桌同步。点笑脸可发表情和语音。手机默认横屏，竖着拿时可切换。每手限时 60 秒，超时自动过牌，领出时自动出最小单张。</article>`)
 }
 function records(){
  popup('stats','我的战绩',`<div class="profile">${av(who)}<b>${who.nick}</b></div><div class="metrics">${[['对局',stats.played],['胜局',stats.wins],['胜率',stats.played?Math.round(stats.wins*100/stats.played)+'%':'—'],['头游',stats.first],['一打三胜',stats.solo],['累计抓分',stats.total],['出炸次数',stats.bombs],['负局',stats.played-stats.wins]].map(([n,x])=>`<div>${n}<strong>${x}</strong></div>`).join('')}</div><small>战绩保存在当前浏览器，含单人练习。</small>`)
@@ -158,7 +161,7 @@ function lobby(){
  ${s.swap?.to===s.me?`<div class="request">${s.seats[s.swap.from].nick} 请求换座 ${btn('no','拒绝','light')}${btn('yes','同意','primary')}</div>`:''}</section>`
 }
 const request=async a=>{
- if(a.solo||a.code==='solo')return (await import('./local.js?v=2.3')).practice({...who,...a})
+ if(a.solo||a.code==='solo')return (await import('./local.js?v=2.4')).practice({...who,...a})
  const res=await fetch('https://hongtao8-table-6238.dearzxc17879708798.chatgpt.site/api/table',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...who,...a}),signal:AbortSignal.timeout(9000)})
  if(!res.ok)throw Error('网络连接异常')
  return res.json()
@@ -210,7 +213,7 @@ function accept(r){
  const g=r.g
  if(orderId!==g.id){
   if(dialogName==='end')close()
-  arranging=false;picked=null;clearPile();heard.clear()
+  arranging=false;multi=false;picked=null;clearPile();heard.clear()
   orderId=g.id;const prev=read('order',{})
   order=prev.id===g.id&&g.hand.every(id=>prev.cards.includes(id))?prev.cards.slice():[...g.hand];selected=[];hint=-1;what=''
   if(r.phase==='sort'&&r.now-g.start<2200){
@@ -225,7 +228,7 @@ function accept(r){
   hint=-1;what=''
  }
  if(picked!==null&&!order.includes(picked))picked=null
- if(!order.length||r.phase==='end')arranging=false
+ if(!order.length||r.phase==='end'){arranging=false;multi=false;picked=null;selected=[]}
  if(r.phase==='end')clearPile()
  if(r.phase==='end'){
   if(old?.phase!=='end'||old?.g?.id!==g.id){updateStats();render();results()}
@@ -244,11 +247,12 @@ function updateStats(){
 }
 function results(){
  const {seats,me,g,solo}=state,e=g.ended
+ const finish=[...g.order,...seats.map((_,i)=>i).filter(i=>!g.order.includes(i))]
  const sides=[true,false].map(team=>g.scores.reduce((s,x,i)=>s+(!!e.team[i]===team?x:0),0))
  popup('end','第 '+state.round+' 局 · 结算',`<div class="result"><div class="outcome">${e.win[me]?'你赢了':'再接再厉'}</div><p>${e.reason} · ${e.solo>=0?seats[e.solo].nick+' 独打':g.order.length===4?'红八方 '+sides[0]+' 分 · 另一方 '+sides[1]+' 分':'同队包揽前两名'}</p>
- <table><thead><tr><th>玩家</th><th>名次</th><th>抓分</th><th>转分</th><th>最终</th></tr></thead><tbody>${seats.map((p,i)=>`<tr class="${e.win[i]?'winner':''}"><td>${av(p)}${e.team[i]?'♥':''}${i===me?'我':p.nick} ${e.win[i]?'胜':''}</td><td>${ranks[g.order.indexOf(i)]||'—'}</td><td>${e.raw[i]}</td><td>${g.scores[i]-e.raw[i]>0?'+':''}${g.scores[i]-e.raw[i]}</td><td>${g.scores[i]}</td></tr>`).join('')}</tbody></table>
+ <table><thead><tr><th>玩家</th><th>名次</th><th>抓分</th><th>转分</th><th>最终</th></tr></thead><tbody>${finish.map(i=>`<tr class="${e.win[i]?'winner':''}"><td>${av(seats[i])}${e.team[i]?'♥':''}${i===me?'我':seats[i].nick} ${e.win[i]?'胜':''}</td><td>${ranks[g.order.indexOf(i)]||'未定'}</td><td>${e.raw[i]}</td><td>${g.scores[i]-e.raw[i]>0?'+':''}${g.scores[i]-e.raw[i]}</td><td>${g.scores[i]}</td></tr>`).join('')}</tbody></table>
  <small>♥ 代表红八方。${g.order.length===4&&g.taken?.points?seats[g.taken.by].nick+' 末轮收 '+g.taken.points+' 分。':''}${g.order.length===4?(e.remain[g.order[3]]?'末游余牌 '+e.remain[g.order[3]]+' 分已转给头游。':'末游手中没有分牌。'):'提前结束，只列出已收取的分数。'}</small>
- <details><summary>查看剩余手牌</summary>${seats.map((p,i)=>`<p>${p.nick}　${e.hands[i].map(cn).join('　')||'已出完'}</p>`).join('')}</details>
+ <details><summary>查看剩余手牌</summary>${finish.map(i=>`<p>${seats[i].nick}　${e.hands[i].map(cn).join('　')||'已出完'}</p>`).join('')}</details>
  <div class="choices">${btn('leave','离开牌桌','light')}${btn('again',solo?'再来一局':'准备下一局','primary')}</div></div>`)
 }
 const now=()=>Date.now()+offset
@@ -261,7 +265,10 @@ const currentChoices=()=>selected.length?combos(selected,state.g.last):[]
 function actions(){
  const {phase,g,me,seats}=state
  if(phase==='end')return btn('results','查看结算','gold')
- if(arranging)return (phase==='play'&&g.turn===me?'<b class="seconds mytimer"></b>':'')+'<strong class="guide">'+(picked===null?'拖动或点两张牌':'再点目标位置')+'</strong>'
+ if(arranging){
+  const guide=multi?(selected.length?'拖动已选 '+selected.length+' 张':'点选或横滑选牌'):(picked===null?'拖动或点两张牌':'再点目标位置')
+  return (phase==='play'&&g.turn===me?'<b class="seconds mytimer"></b>':'')+btn('multi',multi?'单张':'多选','arrange groupMode')+'<strong class="guide">'+guide+'</strong>'
+ }
  if(phase==='sort')return g.ready[me]?'<strong>等待其他玩家理牌</strong>':btn('sorted','准备完成','primary','check',now()-g.start<2950?'disabled':'')
  if(seats[me].auto)return btn('auto','取消托管','gold','robot')
  if(!order.length)return '<strong>'+ranks[g.order.indexOf(me)]+' · 等待结算</strong>'
@@ -282,9 +289,22 @@ function hand(){
  const row=arr=>`<div class="row" style="--n:${Math.max(1,arr.length)}">${arr.map(id=>card(id,'handcard'+(picked===id?' picked':'')+(selected.includes(id)?' selected':''),'tabindex="0" role="button" aria-pressed="'+selected.includes(id)+'"')).join('')}</div>`
  return `<div class="hand rows${prefs.rows}">${row(order.slice(0,n))}${prefs.rows===2?row(order.slice(n)):''}</div>`
 }
+// Positions are shared as percentages. Fit each view around its own control row.
+function pileBounds(pile,b=box(pile)){
+ const radius=(pile.querySelector('.discard:not([hidden])')?.offsetWidth||35)*.85
+ const controls=[...document.querySelectorAll('.controls>*')].map(el=>{
+  const r=box(el)
+  return {left:r.left-b.left-radius,right:r.left-b.left+r.width+radius,top:r.top-b.top-radius-3}
+ })
+ return (x,y)=>{
+  for(const c of controls)if(x>c.left&&x<c.right)y=Math.min(y,c.top)
+  return Math.max(0,y)
+ }
+}
 function paintPile(){
  const pile=$('#pile');if(!pile)return
  const g=state.g
+ const instant=$('.instant')?.dataset.play.split(',')
  const rev=g.pile.map(c=>c.id).join(',')
  if(pile.dataset.rev!==rev){
   // Lifting a card changes stacking order. Reuse the other cards and their images.
@@ -306,34 +326,59 @@ function paintPile(){
   for(const el of existing.values())el.remove()
   pile.dataset.rev=rev
  }
+ if(!g.pile.length)return
+ const b=box(pile),limit=pileBounds(pile,b)
+ if(b.height<=0||b.width<=0)return
  for(let i=0;i<g.pile.length;i++){
   const c=g.pile[i],el=pile.children[i],row=pendingMoves.get(c.id)||inFlight.get(c.id)
   // Keep newly won tricks near the middle until someone moves the cards.
   const fresh=c.holder==null
-  const x=(row?.[1]??(fresh?50+(c.x-50)*.76:c.x))+'%'
-  const y=(row?.[2]??(fresh?57+(c.y-50)*.7:c.y))+'%'
+  const px=row?.[1]??(fresh?50+(c.x-50)*.76:c.x),x=px+'%'
+  const py=row?.[2]??(fresh?51+(c.y-50)*.67:c.y)
+  const y=(100*limit(px*b.width/100,py*b.height/100)/b.height)+'%'
   el.classList.toggle('raised',lifted===c.id)
+  el.hidden=!!instant?.includes(String(c.id))
   if(el.style.left!==x)el.style.left=x
   if(el.style.top!==y)el.style.top=y
  }
+}
+// Relative seats keep the same play next to its owner on all four screens.
+function tablePlays(g,me,seats){
+ const event=g.events.at(-1)
+ const instant=!g.last&&event?.cards.length&&event.step===g.taken?.step&&now()-g.taken.at<1000
+ const latest=g.last||(instant?event:null)
+ if(!latest)return ''
+ const groups=new Map([[g.actor,{cards:latest.cards}]])
+ const older=[]
+ for(const c of g.trick.slice(0,-latest.cards.length).reverse()){
+  if(c.by==null||c.by===g.actor){older.push(c);continue}
+  if(!groups.has(c.by))groups.set(c.by,{step:c.step,cards:[]})
+  const group=groups.get(c.by)
+  if(group.step!==c.step){older.push(c);continue}
+  group.cards.unshift(c.id)
+ }
+ const prior=older.length?'<div class="pilearea">'+older.reverse().map(c=>card(c.id,'spent',`style="left:${c.x}%;top:${c.y}%;--a:${c.a}deg"`)).join('')+'</div>':''
+ return prior+[...groups].reverse().map(([i,{cards}])=>{
+  const side=['near','west','north','east'][(i-me+4)%4],current=i===g.actor
+  const title=(i===me?'我':seats[i].nick)+' · '+latest.name
+  return `<div class="seatPlay ${side} ${current?'latest':'previousPlay'} ${instant?'instant':''}" data-play="${cards.join(',')}" data-by="${i}" style="--len:${cards.length}">${cards.map(id=>card(id,'played')).join('')}${current?`<span>${title}</span>`:''}</div>`
+ }).join('')
 }
 function render(){
  if(!state?.g)return
  const {g,me,seats,phase}=state
  const scroll=$('.hand')?.scrollLeft||0;const dealing=phase==='sort'&&now()-g.start<3000
- const last=g.last,earlier=g.trick.slice(0,g.trick.length-(last?.n||0))
+ const plays=tablePlays(g,me,seats)
  const handKey=[prefs.rows,order.join(','),selected.join(','),picked].join('|')
- const held=$('.hand'),reuse=held&&held.dataset.key===handKey&&!held.querySelector('.lifting,.target')
+ const held=$('.hand'),reuse=held&&held.dataset.key===handKey&&!held.querySelector('.lifting,.target')&&!held.classList.contains('movingGroup')
  const previous=$('#pile'),shown=$('.latest')
  const layout=document.createElement('template')
  layout.innerHTML=`<section class="board ${dealing?'dealing':''} ${arranging?'arranging':''}">${topbar()}
  <div class="felt">
  ${person((me+1)%4,'left')}${person((me+2)%4,'top')}${person((me+3)%4,'right')}
- <div id="pile"></div><div class="pilearea">${earlier.map(c=>card(c.id,'spent',`style="left:${c.x}%;top:${c.y}%;--a:${c.a}deg"`)).join('')}
- ${last?`<div class="latest ${last.n>5?'many':''}" style="--len:${last.n}">${last.cards.map(id=>card(id,'played')).join('')}<span>${seats[g.actor].nick}　${last.name}</span></div>`:''}
- </div>
+ <div id="pile"></div>${plays}
  <div class="desk"><i>♦</i> 桌面分 <b>${g.desk}</b><i>♦</i></div>
- ${phase==='sort'?`<div class="message">${dealing?'正在发牌…':'理牌时间'}<small>${dealing?'每人 27 张':'点「理牌」后拖动，或依次点两张牌'}</small></div>`:!last?`<div class="message concise ${g.taken?'nextlead':''}">${g.taken?'':seats[g.turn].nick+' 先出'}<small>${g.turn===me?'轮到你领出':seats[g.turn].nick+' 领出'}</small></div>`:''}
+ ${phase==='sort'?`<div class="message">${dealing?'正在发牌…':'理牌时间'}<small>${dealing?'每人 27 张':'点「理牌」后可单张拖动或多选'}</small></div>`:!plays?`<div class="message concise ${g.taken?'nextlead':''}">${g.taken?'':seats[g.turn].nick+' 先出'}<small>${g.turn===me?'轮到你领出':seats[g.turn].nick+' 领出'}</small></div>`:''}
  ${dealing?'<div class="flight">'+Array.from({length:25},(_,i)=>`<img alt="" src="${asset('b2.svg')}" style="--j:${i};--angle:${i*90}deg">`).join('')+'</div>':''}
  </div>
  <div class="controls">${person(me,'self')}<div class="actions">${actions()}</div><nav>${handTools()}</nav></div>
@@ -341,8 +386,7 @@ function render(){
  const fragment=layout.content
  if(previous&&previous.dataset.game===g.id)fragment.querySelector('#pile').replaceWith(previous)
  const latest=fragment.querySelector('.latest')
- if(latest&&shown&&shown.dataset.play===last.cards.join(','))latest.replaceWith(shown)
- else if(latest)latest.dataset.play=last.cards.join(',')
+ if(latest&&shown&&shown.dataset.play===latest.dataset.play&&shown.dataset.by===latest.dataset.by)latest.replaceWith(shown)
  if(reuse)fragment.querySelector('.hand').replaceWith(held)
  root.replaceChildren(fragment)
  $('#pile').dataset.game=g.id
@@ -360,6 +404,7 @@ function tick(){
  const {phase,g,me}=state
  if(!drag&&phase==='sort'&&now()-g.start>=3000&&$('.dealing')){render();return}
  if(phase!=='play')return
+ if(!drag&&g.taken&&now()-g.taken.at>=1000&&$('.instant')){render();return}
  const sec=Math.max(0,Math.ceil((g.deadline-now())/1000))
  if(clock!==sec&&sec>0&&sec<=10&&me===g.turn)sound('tick')
  clock=sec
@@ -374,7 +419,13 @@ function action(key){
  if(key.startsWith('near-'))return send('join',{code:key.slice(5)})
  if(/^(swap|bot)-/.test(key))return send(key.split('-')[0],{to:+key.split('-')[1]})
  switch(key){
- case 'arrange':arranging=!arranging;picked=null;selected=[];what='';render();return
+ case 'arrange':
+  arranging=!arranging;multi=arranging&&selected.length>0
+  if(!arranging)selected=[]
+  hint=-1;picked=null;what='';render();return
+ case 'multi':
+  if(!arranging)return
+  multi=!multi;selected=multi&&picked!==null?[picked]:[];picked=null;render();return
  case 'wide':return toggleWide()
  case 'talk':return talkPanel()
  case 'join':return joinDialog()
@@ -461,7 +512,7 @@ function scheduleMove(){
 }
 function placeOne(d,x,y){
  const c=d.single,b=d.rect
- const px=Math.min(99,Math.max(1,100*x/b.width)),py=Math.min(95,Math.max(5,100*y/b.height))
+ const px=Math.min(99,Math.max(1,100*x/b.width)),py=Math.min(95,Math.max(5,100*d.limit(px*b.width/100,y)/b.height))
  c.el.style.left=px+'%';c.el.style.top=py+'%'
  pendingMoves.set(c.id,[c.id,px,py,true])
  scheduleMove()
@@ -482,7 +533,7 @@ function sweep(d,x,y){
   const side=(cross||c.id%2-.5)>0?1:-1
   const spread=side*push*(.32+(c.id%7)*.045)
   c.x=Math.max(.01*b.width,Math.min(.99*b.width,c.x+ux*push-uy*spread))
-  c.y=Math.max(.04*b.height,Math.min(.96*b.height,c.y+uy*push+ux*spread))
+  c.y=Math.max(.04*b.height,Math.min(.96*b.height,d.limit(c.x,c.y+uy*push+ux*spread)))
   const px=100*c.x/b.width,py=100*c.y/b.height
   c.el.style.left=px+'%';c.el.style.top=py+'%'
   c.el.classList.add('pushed')
@@ -505,8 +556,9 @@ root.onpointerdown=e=>{
  root.setPointerCapture(e.pointerId)
  if(pile){
   const b=d.rect=box(pile)
+  d.limit=pileBounds(pile,b)
   d.px=x-b.left;d.py=y-b.top
-  d.cards=[...pile.children].map(c=>({id:+c.dataset.id,el:c,x:parseFloat(c.style.left)*b.width/100,y:parseFloat(c.style.top)*b.height/100}))
+  d.cards=[...pile.children].filter(el=>!el.hidden).map(c=>({id:+c.dataset.id,el:c,x:parseFloat(c.style.left)*b.width/100,y:parseFloat(c.style.top)*b.height/100}))
   d.radius=(pile.firstChild?.offsetWidth||35)*.63+13
   const hit=e.target.closest('.discard')
   d.hit=d.cards.find(c=>c.el===hit)
@@ -519,12 +571,12 @@ root.onpointerdown=e=>{
   return
  }
  if(prefs.rows===1&&$('.hand').scrollWidth>$('.hand').clientWidth+1){
-  d.scroll=$('.hand').scrollLeft;d.rail=!arranging&&y>box(el).top+el.offsetHeight*.57
+  d.scroll=$('.hand').scrollLeft;d.rail=(!arranging||multi&&!selected.includes(id))&&y>box(el).top+el.offsetHeight*.57
  }
  function lift(){
   d.arrange=true;el.classList.add('lifting');sound('rustle')
  }
- if(arranging)d.arrange=true
+ if(arranging)d.arrange=!multi||selected.includes(id)
  else d.timer=setTimeout(()=>{if(d===drag)lift()},310)
 }
 root.onpointermove=e=>{
@@ -541,10 +593,22 @@ root.onpointermove=e=>{
   return
  }
  if(d.rail&&!d.arrange){$('.hand').scrollLeft=d.scroll-dx;return}
- if(d.arrange)d.el.classList.add('lifting')
+ if(d.arrange&&!d.group){
+  d.group=d.origin.includes(d.id)?order.filter(id=>d.origin.includes(id)):[d.id]
+  d.el.classList.add('lifting')
+  if(d.group.length>1){
+   const pack=document.createElement('div')
+   pack.className='movingPack'
+   pack.innerHTML=d.group.slice(0,5).map(id=>card(id,'mini')).join('')+'<b>'+d.group.length+' 张</b>'
+   $('.board').append(pack);d.pack=pack
+   $('.hand').classList.add('movingGroup')
+   sound('rustle')
+  }
+ }
  const target=document.elementFromPoint(e.clientX,e.clientY)?.closest('.handcard')
  if(d.arrange){
-  d.el.style.translate=dx+'px '+dy+'px'
+  if(d.pack){d.pack.style.left=x+'px';d.pack.style.top=y+'px'}
+  else d.el.style.translate=dx+'px '+dy+'px'
   if(target&&d.to!==+target.dataset.id){d.to=+target.dataset.id;document.querySelector('.target')?.classList.remove('target');target.classList.add('target')}
  }else{
   if(!target||d.to===+target.dataset.id&&d.sliding)return
@@ -570,10 +634,11 @@ function release(e){
   flushPush()
  }else if(cancelled){selected=d.origin;render()}
  else if(d.arrange){
-  if(!d.changed&&arranging){
+  if(!d.changed&&arranging&&multi)toggle(d.id)
+  else if(!d.changed&&arranging){
    if(picked!==null)reorder(picked,d.id)
    else{picked=d.id;render()}
-  }else reorder(d.id,d.to)
+  }else reorder(d.id,d.to,d.group)
  }else if(!d.changed)toggle(d.id)
  if(queued){const r=queued;queued=null;accept(r)}
 }

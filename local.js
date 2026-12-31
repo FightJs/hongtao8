@@ -144,9 +144,9 @@ function end(g, reason, winner) {
 }
 function settle(g, now) {
   g.scores[g.actor] += g.desk;
-  g.taken = { by: g.actor, points: g.desk, step: g.step };
+  g.taken = { by: g.actor, points: g.desk, step: g.step, at: now };
   if (g.desk > 0) g.lastScore = { ...g.taken, at: now };
-  g.pile.push(...g.trick.filter((c) => !points([c.id])));
+  g.pile.push(...g.trick.filter((c) => !points([c.id])).map(({ id, x, y, a }) => ({ id, x, y, a })));
   g.trick = [];
   g.desk = 0;
   g.last = null;
@@ -177,7 +177,7 @@ function play(g, i, cards, kind, now) {
     g.reveal[i] += cards.filter((c) => rank(c) === 18).length;
     if (move.level) g.bombs[i]++;
     g.desk += points(cards);
-    for (const id of cards) g.trick.push({ id, x: 15 + 70 * Math.random(), y: 24 + 55 * Math.random(), a: Math.round(Math.random() * 92 - 46) });
+    for (const id of cards) g.trick.push({ id, by: i, step: g.step, x: 15 + 70 * Math.random(), y: 24 + 55 * Math.random(), a: Math.round(Math.random() * 92 - 46) });
     if (!g.hands[i].length) {
       g.order.push(i);
       if (g.solo !== -1) return end(g, "\u4E00\u6253\u4E09", i);

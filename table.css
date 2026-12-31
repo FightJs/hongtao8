@@ -676,7 +676,7 @@ body .card .index small{font-size:21cqw}
 .felt>#pile{inset:calc(var(--tablecard)*1.18) min(17%,max(10%,var(--edge) + 80px + var(--tablecard)*.57)) calc(var(--tablecard)*.62)}
 body.wide .felt>#pile{inset:calc(37px + var(--tablecard)*.57) max(10%,var(--pad) + 54px + var(--tablecard)*.47) calc(var(--tablecard)*.59)}
 @media(orientation:portrait) and (max-width:770px){
- body:not(.turn) .felt>#pile{inset:max(106px,19%) 14% calc(var(--tablecard)*.65)}
+ body:not(.turn) .felt>#pile{inset:max(106px,19%) 14% auto}
 }
 .felt:has(#pile:not(:empty)) .played,.felt:has(#pile:not(:empty)) .spent{pointer-events:auto}
 #pile .discard{user-select:none;-webkit-touch-callout:none}
@@ -687,3 +687,65 @@ body.wide .felt>#pile{inset:calc(37px + var(--tablecard)*.57) max(10%,var(--pad)
 #pile:has(.raised){cursor:crosshair}
 #pile.sweeping .raised{transform:translate(-50%,-50%) scale(1.1)}
 .felt:has(.raised) .message{visibility:hidden}
+
+/* Each active seat has its own landing spot for the current trick. */
+.seatPlay{
+ position:absolute;display:flex;width:max-content;pointer-events:none;transform:translate(-50%,-50%);
+ --tablecard:min(calc(var(--sh)*.11),calc(var(--sw)*.21 / (.64 + .36*var(--len))));
+}
+.seatPlay .played+.played{margin-left:calc(var(--tablecard)*-.64)}
+.seatPlay.north{left:50%;top:46%}
+.seatPlay.near{left:50%;top:78%}
+.seatPlay.west{left:25%;top:56%}
+.seatPlay.east{left:75%;top:56%}
+.seatPlay.previousPlay{filter:brightness(.78) sepia(.15);--tablecard:min(calc(var(--sh)*.09),calc(var(--sw)*.195 / (.64 + .36*var(--len))))}
+.seatPlay.latest{z-index:1}
+.seatPlay.latest .played{box-shadow:0 0 0 1px #ffc75a,0 4px 8px #271000aa}
+.seatPlay.latest:is(.north,.near)>span{
+ left:calc(100% + 6px);top:50%;transform:translateY(-50%);max-width:16vw;
+ overflow:hidden;text-overflow:ellipsis;padding:4px 8px
+}
+body.wide .seatPlay{
+ --tablecard:min(calc(var(--sh)*.12),calc(var(--sw)*.205 / (.64 + .36*var(--len))));
+}
+body.wide .seatPlay.previousPlay{--tablecard:min(calc(var(--sh)*.097),calc(var(--sw)*.18 / (.64 + .36*var(--len))))}
+body.wide .seatPlay.north{top:max(41%,calc(49px + var(--tablecard)*.7))}
+body.wide .seatPlay.near{top:81%}
+body.tight .seatPlay{--tablecard:min(calc(var(--sh)*.104),calc(var(--sw)*.205 / (.64 + .36*var(--len))))}
+body.tight .seatPlay.previousPlay{--tablecard:min(calc(var(--sh)*.084),calc(var(--sw)*.18 / (.64 + .36*var(--len))))}
+body.wide .seatPlay.west{left:25%;top:55%}
+body.wide .seatPlay.east{left:75%;top:55%}
+body.wide .seatPlay.latest:is(.north,.near)>span{max-width:calc(var(--sw)*.155);padding:2px 6px}
+body.tight .seatPlay.latest>span{font-size:11px}
+@media(orientation:portrait) and (max-width:770px){
+ body:not(.turn) .seatPlay{--tablecard:min(12vw,26vw / (.64 + .36*var(--len)))}
+ body:not(.turn) .seatPlay.previousPlay{--tablecard:min(9.6vw,24vw / (.64 + .36*var(--len)))}
+ body:not(.turn) .seatPlay.north{top:45%}
+ body:not(.turn) .seatPlay.near{top:83%}
+ body:not(.turn) .seatPlay.west{left:29%;top:63%}
+ body:not(.turn) .seatPlay.east{left:71%;top:63%}
+ body:not(.turn) .seatPlay.latest>span{left:50%;transform:translateX(-50%);top:100%;max-width:44vw;font-size:12px;padding:2px 6px}
+}
+#pile .discard.raised{z-index:2}
+#pile .discard[hidden]{display:none}
+/* Use the extra wood above the hand, including the gaps between controls. */
+.felt{--lower:82px}
+.felt:has(#pile:not(:empty))::before{content:"";position:absolute;inset:100% 0 calc(0px - var(--lower))}
+body .board .felt>#pile{bottom:calc(var(--tablecard)*.73 + var(--cw)*.22 + 2px - var(--lower))}
+body.wide .felt{--lower:55px}
+@media(orientation:portrait) and (max-width:770px){
+ body:not(.turn) .felt{--lower:125px}
+}
+/* A compact preview travels with grouped cards, including across the two rows. */
+.movingPack{position:absolute;display:flex;z-index:14;pointer-events:none;transform:translate(-50%,-102%) rotate(-4deg);filter:drop-shadow(0 6px 5px #1c0907a8)}
+.movingPack .mini{width:var(--cw);outline:1px solid #ffd269}
+.movingPack .mini+.mini{margin-left:calc(var(--cw)*-.58)}
+.movingPack>b{position:absolute;right:-12px;bottom:-6px;background:#94210d;color:white;font-size:14px;border:1px solid #ffdc95;border-radius:20px;padding:3px 8px}
+.movingGroup .handcard.selected{opacity:.45}
+.movingGroup .handcard.lifting{transform:translateY(-16%)}
+.actions .groupMode,body.wide .actions .groupMode{background:#ffdea1;color:#512612;min-width:0;padding-inline:11px;height:36px;font-weight:600}
+.arranging .handcard.target{outline:3px solid #52ccb3;box-shadow:0 -4px 10px #3bffea80}
+@media(orientation:portrait) and (max-width:770px){
+ body:not(.turn) .arranging .actions{bottom:52px;gap:6px}
+ body:not(.turn) .arranging .actions .groupMode{height:32px;min-width:0}
+}

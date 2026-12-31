@@ -1,4 +1,4 @@
-import {warmSound} from './audio.js?v=2.3'
+import {warmSound} from './audio.js?v=2.4'
 const urls=new Map(),images=[]
 export const asset=name=>urls.get(name)||'./'+name
 const progress=(n,t)=>{
@@ -10,7 +10,7 @@ async function picture(src){
  await img.decode()
 }
 async function pack(){
- const r=await fetch(new URL('./resources.bin?v=2.3',import.meta.url))
+ const r=await fetch(new URL('./resources.bin?v=2.4',import.meta.url))
  if(!r.ok)throw Error('资源加载失败')
  let data
  if(r.body){
@@ -43,7 +43,7 @@ async function pack(){
 export async function loadAssets(){
  progress(5,'正在铺开牌桌')
  const bg=['home','wood','portrait'].map(s=>picture(new URL('./'+s+'.webp',import.meta.url).href))
- await Promise.all([...bg,import('./local.js?v=2.3'),pack(),document.fonts.load('32px "Ma Shan Zheng"','红桃八家常理牌时间正在发牌你赢了再接再厉')])
+ await Promise.all([...bg,import('./local.js?v=2.4'),pack(),document.fonts.load('32px "Ma Shan Zheng"','红桃八家常理牌时间正在发牌你赢了再接再厉')])
  await document.fonts.ready
  progress(96,'正在确认牌局')
 }
