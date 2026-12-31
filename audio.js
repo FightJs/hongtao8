@@ -1,4 +1,4 @@
-import voices from './voice.js?v=2.2'
+import voices from './voice.js?v=2.3'
 // Short, dry mono cues. Synthesis is local and needs no network, files or worklets.
 const RATE = 32000, TAU = Math.PI * 2
 const duration = { shuffle: .88, deal: .128, play: .22, rustle: .19, click: .075,

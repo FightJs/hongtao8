@@ -1,8 +1,8 @@
-import {asset,loadAssets,reveal} from './preload.js?v=2.2'
-import {suit,face,rank,sort,combos,moves,points,value} from './rules.js?v=2.2'
-import icons from './icons.js?v=2.2'
-import {configure,unlock,sound,speak} from './audio.js?v=2.2'
-import qr from './qr.js?v=2.2'
+import {asset,loadAssets,reveal} from './preload.js?v=2.3'
+import {suit,face,rank,sort,combos,moves,points,value} from './rules.js?v=2.3'
+import icons from './icons.js?v=2.3'
+import {configure,unlock,sound,speak} from './audio.js?v=2.3'
+import qr from './qr.js?v=2.3'
 const $=s=>document.querySelector(s),root=$('#root')
 const rand=n=>Math.floor(Math.random()*n),pick=list=>list[rand(list.length)]
 const local=localStorage
@@ -136,7 +136,7 @@ function rules(){
  <h3>怎么出牌</h3>顺时针出牌，单张、对子、三张只能用更大的同类型牌或炸弹压。可以过牌，再轮到自己还能压。没有顺子、连对和三带牌。<p>♥8 ＞ 大王 ＞ 小王 ＞ 2 ＞ A ＞ K … ＞ 3</p>
  <h3>红桃八与炸弹</h3>♥8 单出只能压单张，任何牌都压不住它。配牌时能代替其他牌，包括王。可拆炸弹，大小王不能混成对子。<p>双红八 ＞ 四王 ＞ 10 炸 … 4 炸 ＞ 五十 K</p>普通炸弹先比张数再比点数。五十 K 不分花色。万能牌只按实际牌面计分。
  <h3>谁来收分</h3>金色圆标表示这张牌的分值。5 值 5 分，10 和 K 各值 10 分。最后无人压牌者收桌分并领出，若已走完，由顺时针下一家领出。出完即定名次。<p>同队包揽前两名直接胜。否则打完第三名的最后一轮，末游已得分和手中余分都归头游。全副 200 分，分多者胜，平分时头游方胜。</p>
- <h3>牌桌操作</h3>点按或横滑选牌。点「理牌」后拖动，或先点一张再点目标位置，点「完成」退出。也能长按直接拖。选牌有多种组合时，点击牌型切换。在弃牌堆上划动可以推开一片牌，全桌同步。点笑脸可发表情和语音。手机默认横屏，竖着拿时可切换。每手限时 60 秒，超时自动过牌，领出时自动出最小单张。</article>`)
+ <h3>牌桌操作</h3>点按或横滑选牌。点「理牌」后拖动，或先点一张再点目标位置，点「完成」退出。也能长按直接拖。选牌有多种组合时，点击牌型切换。直接划过弃牌堆可推开一片。轻点一张弃牌，再点桌面放下，或按住它单独拖走。再点原牌可取消。位置全桌同步。点笑脸可发表情和语音。手机默认横屏，竖着拿时可切换。每手限时 60 秒，超时自动过牌，领出时自动出最小单张。</article>`)
 }
 function records(){
  popup('stats','我的战绩',`<div class="profile">${av(who)}<b>${who.nick}</b></div><div class="metrics">${[['对局',stats.played],['胜局',stats.wins],['胜率',stats.played?Math.round(stats.wins*100/stats.played)+'%':'—'],['头游',stats.first],['一打三胜',stats.solo],['累计抓分',stats.total],['出炸次数',stats.bombs],['负局',stats.played-stats.wins]].map(([n,x])=>`<div>${n}<strong>${x}</strong></div>`).join('')}</div><small>战绩保存在当前浏览器，含单人练习。</small>`)
@@ -158,7 +158,7 @@ function lobby(){
  ${s.swap?.to===s.me?`<div class="request">${s.seats[s.swap.from].nick} 请求换座 ${btn('no','拒绝','light')}${btn('yes','同意','primary')}</div>`:''}</section>`
 }
 const request=async a=>{
- if(a.solo||a.code==='solo')return (await import('./local.js?v=2.2')).practice({...who,...a})
+ if(a.solo||a.code==='solo')return (await import('./local.js?v=2.3')).practice({...who,...a})
  const res=await fetch('https://hongtao8-table-6238.dearzxc17879708798.chatgpt.site/api/table',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...who,...a}),signal:AbortSignal.timeout(9000)})
  if(!res.ok)throw Error('网络连接异常')
  return res.json()
@@ -190,7 +190,7 @@ async function send(op,data={}){
  }catch{toast('连接失败，请检查网络后重试')}
  finally{lock=false;schedule()}
 }
-function reset(){state=null;pendingMoves.clear();manualTurn=false;orient();epoch++;close();clearTimeout(timer);local.removeItem('h8.active');lastSignature='';queued=null;drag=null;home()}
+function reset(){state=null;clearPile();manualTurn=false;orient();epoch++;close();clearTimeout(timer);local.removeItem('h8.active');lastSignature='';queued=null;drag=null;home()}
 function accept(r){
  if(state?.g&&r.g?.id===state.g.id&&(r.g.step<state.g.step||r.g.step===state.g.step&&r.now<state.now))return
  if(network){network=false;toast('已重新连接')}
@@ -210,7 +210,7 @@ function accept(r){
  const g=r.g
  if(orderId!==g.id){
   if(dialogName==='end')close()
-  arranging=false;picked=null;pendingMoves.clear();heard.clear()
+  arranging=false;picked=null;clearPile();heard.clear()
   orderId=g.id;const prev=read('order',{})
   order=prev.id===g.id&&g.hand.every(id=>prev.cards.includes(id))?prev.cards.slice():[...g.hand];selected=[];hint=-1;what=''
   if(r.phase==='sort'&&r.now-g.start<2200){
@@ -226,6 +226,7 @@ function accept(r){
  }
  if(picked!==null&&!order.includes(picked))picked=null
  if(!order.length||r.phase==='end')arranging=false
+ if(r.phase==='end')clearPile()
  if(r.phase==='end'){
   if(old?.phase!=='end'||old?.g?.id!==g.id){updateStats();render();results()}
  }else if(old?.g?.step===g.step&&old.g.id===g.id&&old.phase===r.phase&&r.phase==='play'&&JSON.stringify(old.seats)===JSON.stringify(r.seats)){
@@ -286,14 +287,32 @@ function paintPile(){
  const g=state.g
  const rev=g.pile.map(c=>c.id).join(',')
  if(pile.dataset.rev!==rev){
-  const keep=pile.dataset.rev&&rev.startsWith(pile.dataset.rev+',')?pile.children.length:0
-  if(!keep)pile.replaceChildren()
-  pile.insertAdjacentHTML('beforeend',g.pile.slice(keep).map(c=>card(c.id,'discard',`style="--a:${c.a}deg"`)).join(''))
+  // Lifting a card changes stacking order. Reuse the other cards and their images.
+  const existing=new Map([...pile.children].map(el=>[+el.dataset.id,el]))
+  let next=null
+  for(let i=g.pile.length-1;i>=0;i--){
+   const c=g.pile[i],el=existing.get(c.id)
+   if(el){
+    if(el.nextElementSibling!==next)pile.insertBefore(el,next)
+    existing.delete(c.id)
+    next=el
+   }else{
+    const html=card(c.id,'discard',`style="--a:${c.a}deg"`)
+    if(next)next.insertAdjacentHTML('beforebegin',html)
+    else pile.insertAdjacentHTML('beforeend',html)
+    next=next?next.previousElementSibling:pile.lastElementChild
+   }
+  }
+  for(const el of existing.values())el.remove()
   pile.dataset.rev=rev
  }
  for(let i=0;i<g.pile.length;i++){
   const c=g.pile[i],el=pile.children[i],row=pendingMoves.get(c.id)||inFlight.get(c.id)
-  const x=(row?.[1]??c.x)+'%',y=(row?.[2]??c.y)+'%'
+  // Keep newly won tricks near the middle until someone moves the cards.
+  const fresh=c.holder==null
+  const x=(row?.[1]??(fresh?50+(c.x-50)*.76:c.x))+'%'
+  const y=(row?.[2]??(fresh?57+(c.y-50)*.7:c.y))+'%'
+  el.classList.toggle('raised',lifted===c.id)
   if(el.style.left!==x)el.style.left=x
   if(el.style.top!==y)el.style.top=y
  }
@@ -310,7 +329,7 @@ function render(){
  layout.innerHTML=`<section class="board ${dealing?'dealing':''} ${arranging?'arranging':''}">${topbar()}
  <div class="felt">
  ${person((me+1)%4,'left')}${person((me+2)%4,'top')}${person((me+3)%4,'right')}
- <div class="pilearea"><div id="pile"></div>${earlier.map(c=>card(c.id,'spent',`style="left:${c.x}%;top:${c.y}%;--a:${c.a}deg"`)).join('')}
+ <div id="pile"></div><div class="pilearea">${earlier.map(c=>card(c.id,'spent',`style="left:${c.x}%;top:${c.y}%;--a:${c.a}deg"`)).join('')}
  ${last?`<div class="latest ${last.n>5?'many':''}" style="--len:${last.n}">${last.cards.map(id=>card(id,'played')).join('')}<span>${seats[g.actor].nick}　${last.name}</span></div>`:''}
  </div>
  <div class="desk"><i>♦</i> 桌面分 <b>${g.desk}</b><i>♦</i></div>
@@ -395,16 +414,29 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-do]');if(b
 function toggle(id){selected=selected.includes(id)?selected.filter(x=>x!==id):[...selected,id];hint=-1;what='';refreshSelection()}
 document.addEventListener('keydown',e=>{if(e.target.matches('.handcard')&&[' ','Enter'].includes(e.key)){e.preventDefault();toggle(+e.target.dataset.id)}})
 const pendingMoves=new Map(),inFlight=new Map()
-let flushing=false,flushTimer=0
+let flushing=false,flushTimer=0,lifted=null
+function raiseDiscard(id){
+ lifted=id
+ for(const c of document.querySelectorAll('#pile .discard'))c.classList.toggle('raised',+c.dataset.id===id)
+ if(id!==null)sound('rustle')
+}
+function clearPile(){
+ clearTimeout(flushTimer);flushTimer=0
+ pendingMoves.clear();inFlight.clear();lifted=null
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!drag)raiseDiscard(null)})
 function flushPush(){
- clearTimeout(flushTimer)
- if(!state?.g||!pendingMoves.size||flushing)return
+ clearTimeout(flushTimer);flushTimer=0
+ if(state?.phase!=='play'||!pendingMoves.size||flushing)return
  const id=state.g.id
- const batch=[...pendingMoves.values()]
- pendingMoves.clear()
+ // A single lift uses the server's move action to bring it to the top.
+ const rows=[...pendingMoves.values()],one=rows.find(row=>row[3])
+ const batch=one?[one]:rows
+ const action=one?{op:'move',card:one[0],x:one[1],y:one[2]}:{op:'push',batch}
  flushing=true
- for(const row of batch)inFlight.set(row[0],row)
- request({op:'push',code:state.code,id,batch}).then(r=>{
+ for(const row of batch){inFlight.set(row[0],row);pendingMoves.delete(row[0])}
+ request({...action,code:state.code,id}).then(r=>{
+  inFlight.clear()
   if(state?.g?.id!==id||!r.g)return
   if(r.g.step>=state.g.step&&r.now>=state.now&&!lock){
    if(drag){if(!queued||queued.now<=r.now)queued=r}
@@ -412,6 +444,7 @@ function flushPush(){
   }
  }).catch(()=>{}).finally(()=>{
   inFlight.clear();flushing=false
+  if(state?.g?.id===id&&!drag)paintPile()
   if(pendingMoves.size)flushPush()
  })
 }
@@ -421,6 +454,17 @@ function point(e){
 function box(el){
  const r=el.getBoundingClientRect()
  return rotated?{left:r.top,top:innerWidth-r.right,width:r.height,height:r.width}:r
+}
+function scheduleMove(){
+ sound('rustle')
+ if(!state.solo&&!flushTimer)flushTimer=setTimeout(flushPush,120)
+}
+function placeOne(d,x,y){
+ const c=d.single,b=d.rect
+ const px=Math.min(99,Math.max(1,100*x/b.width)),py=Math.min(95,Math.max(5,100*y/b.height))
+ c.el.style.left=px+'%';c.el.style.top=py+'%'
+ pendingMoves.set(c.id,[c.id,px,py,true])
+ scheduleMove()
 }
 function sweep(d,x,y){
  const dx=x-d.px,dy=y-d.py,len=Math.hypot(dx,dy)
@@ -446,14 +490,13 @@ function sweep(d,x,y){
   moved=true
  }
  d.px=x;d.py=y
- if(moved){
-  sound('rustle')
-  if(!state.solo&&!flushTimer)flushTimer=setTimeout(()=>{flushTimer=0;flushPush()},145)
- }
+ if(moved)scheduleMove()
 }
+root.oncontextmenu=e=>{if(e.target.closest('#pile'))e.preventDefault()}
 root.onpointerdown=e=>{
  if(drag||e.button!==0||!state?.g)return
- const pile=e.target.closest('#pile')
+ const pile=e.target.closest('.felt')?.querySelector('#pile:not(:empty)')
+ if(!pile&&lifted!==null)raiseDiscard(null)
  const el=e.target.closest('.handcard')||pile
  if(!el||state.phase==='end'||$('.dealing'))return
  unlock()
@@ -465,7 +508,14 @@ root.onpointerdown=e=>{
   d.px=x-b.left;d.py=y-b.top
   d.cards=[...pile.children].map(c=>({id:+c.dataset.id,el:c,x:parseFloat(c.style.left)*b.width/100,y:parseFloat(c.style.top)*b.height/100}))
   d.radius=(pile.firstChild?.offsetWidth||35)*.63+13
-  pile.classList.add('sweeping')
+  const hit=e.target.closest('.discard')
+  d.hit=d.cards.find(c=>c.el===hit)
+  d.single=d.cards.find(c=>c.id===lifted)
+  d.wasRaised=!!d.single
+  if(!d.single&&d.hit)d.timer=setTimeout(()=>{
+   if(drag!==d||d.changed)return
+   d.single=d.hit;raiseDiscard(d.hit.id)
+  },240)
   return
  }
  if(prefs.rows===1&&$('.hand').scrollWidth>$('.hand').clientWidth+1){
@@ -482,7 +532,14 @@ root.onpointermove=e=>{
  const [x,y]=point(e),dx=x-d.x,dy=y-d.y
  if(!d.changed&&Math.hypot(dx,dy)<5)return
  d.changed=true;clearTimeout(d.timer)
- if(d.pile)return sweep(d,x-d.rect.left,y-d.rect.top)
+ if(d.pile){
+  d.pile.classList.add('sweeping')
+  if(d.single){
+   if(d.hit===d.single)placeOne(d,d.single.x+dx,d.single.y+dy)
+   else placeOne(d,x-d.rect.left,y-d.rect.top)
+  }else sweep(d,x-d.rect.left,y-d.rect.top)
+  return
+ }
  if(d.rail&&!d.arrange){$('.hand').scrollLeft=d.scroll-dx;return}
  if(d.arrange)d.el.classList.add('lifting')
  const target=document.elementFromPoint(e.clientX,e.clientY)?.closest('.handcard')
@@ -505,7 +562,12 @@ function release(e){
  if(d.pile){
   d.el.classList.remove('sweeping')
   for(const c of d.cards)c.el.classList.remove('pushed')
-  flushTimer=0;flushPush()
+  if(cancelled)raiseDiscard(null)
+  else if(d.single&&(d.changed||d.wasRaised)){
+   if(!d.changed&&d.hit!==d.single)placeOne(d,d.px,d.py)
+   raiseDiscard(null)
+  }else if(!d.changed&&d.hit&&!d.single)raiseDiscard(d.hit.id)
+  flushPush()
  }else if(cancelled){selected=d.origin;render()}
  else if(d.arrange){
   if(!d.changed&&arranging){

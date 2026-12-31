@@ -670,3 +670,20 @@ body .card .index small{font-size:21cqw}
 @media(max-width:600px),(max-height:560px){
  .cardPoints{font-size:18cqw;box-shadow:inset 0 0 0 .8cqw #bf842a}
 }
+
+/* Discards move across the felt independently of the current trick. */
+.felt:has(#pile:not(:empty)){touch-action:none}
+.felt>#pile{inset:calc(var(--tablecard)*1.18) min(17%,max(10%,var(--edge) + 80px + var(--tablecard)*.57)) calc(var(--tablecard)*.62)}
+body.wide .felt>#pile{inset:calc(37px + var(--tablecard)*.57) max(10%,var(--pad) + 54px + var(--tablecard)*.47) calc(var(--tablecard)*.59)}
+@media(orientation:portrait) and (max-width:770px){
+ body:not(.turn) .felt>#pile{inset:max(106px,19%) 14% calc(var(--tablecard)*.65)}
+}
+.felt:has(#pile:not(:empty)) .played,.felt:has(#pile:not(:empty)) .spent{pointer-events:auto}
+#pile .discard{user-select:none;-webkit-touch-callout:none}
+#pile .discard.raised{
+ z-index:1;filter:none;transform:translate(-50%,-54%) rotate(0deg) scale(1.16);
+ outline:2px solid #ffce64;box-shadow:0 7px 14px #240e06b3,0 0 14px #ffcf6799;cursor:grabbing
+}
+#pile:has(.raised){cursor:crosshair}
+#pile.sweeping .raised{transform:translate(-50%,-50%) scale(1.1)}
+.felt:has(.raised) .message{visibility:hidden}
