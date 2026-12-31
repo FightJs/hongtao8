@@ -1,8 +1,8 @@
-import {asset,loadAssets,reveal} from './preload.js?v=2.4'
-import {suit,face,rank,sort,combos,moves,points,value} from './rules.js?v=2.4'
-import icons from './icons.js?v=2.4'
-import {configure,unlock,sound,speak} from './audio.js?v=2.4'
-import qr from './qr.js?v=2.4'
+import {asset,loadAssets,reveal} from './preload.js?v=2.5'
+import {suit,face,rank,sort,combos,moves,points,value} from './rules.js?v=2.5'
+import icons from './icons.js?v=2.5'
+import {configure,unlock,sound,speak} from './audio.js?v=2.5'
+import qr from './qr.js?v=2.5'
 const $=s=>document.querySelector(s),root=$('#root')
 const rand=n=>Math.floor(Math.random()*n),pick=list=>list[rand(list.length)]
 const local=localStorage
@@ -21,7 +21,8 @@ const btn=(action,label,cls='',sym='',attrs='')=>`<button class="${cls}" data-do
 const ib=(action,label,sym)=>btn(action,'','round',sym,`aria-label="${label}" title="${label}"`)
 const image=id=>rank(id)===17?'j1':rank(id)===16?'j2':'shcd'[Math.floor(id%54/13)]+face(rank(id)).toLowerCase()
 const cn=id=>(['黑桃','红桃','梅花','方块'][Math.floor(id%54/13)]||'')+face(rank(id))
-const reactions=['👏','😂','👍','😮','😅','🤝','🌹','🍵','好牌啊！','打得漂亮！','让我想一想','快点儿吧！','合作愉快！','再来一局！','这牌有点难打']
+const reactions=['👏','😂','👍','😮','😅','🤝','🌹','🍵','好牌啊！','打得漂亮！','让我想一想','快点儿吧！','合作愉快！','再来一局！','这牌有点难打','🤣','😎','🥳','🤔','😭','😜','🙈','❤️']
+const isVoice=msg=>msg>=8&&msg<15
 const chatIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 3 22v-7a9 9 0 1 1 4 4Z"/><path d="M8 13q4 5 8 0M9 9v1m6-1v1"/></svg>'
 let arranging=false,multi=false,picked=null,manualTurn=false,rotated=false
 const smallPhone=()=>matchMedia('(max-width:600px) and (orientation:portrait)').matches
@@ -45,25 +46,35 @@ function rotateBtn(){
  return btn('wide',rotated?'竖屏':'横屏','navbtn orientation','rotate-clockwise')
 }
 function talkPanel(){
- popup('talk','牌桌互动',`<div class="faces">${reactions.slice(0,8).map((x,i)=>btn('say-'+i,x)).join('')}</div><div class="phrases">${reactions.slice(8).map((x,i)=>btn('say-'+(i+8),x,'','volume')).join('')}</div>`)
+ const choices=voice=>reactions.map((text,i)=>isVoice(i)===voice?btn('say-'+i,text,'',voice?'volume':''):'').join('')
+ popup('talk','表情与快捷语',`<div class="faces">${choices(false)}</div><div class="phrases">${choices(true)}</div>`)
 }
 const heard=new Map()
+function showMessage(el,i,chat){
+ if(!chat||now()-chat.at>=3400||!reactions[chat.msg]){
+  el.querySelector('.bubble')?.remove()
+  return
+ }
+ if(el.querySelector('.bubble')?.dataset.at!==String(chat.at)){
+  el.querySelector('.bubble')?.remove()
+  el.insertAdjacentHTML('beforeend',`<div class="bubble ${isVoice(chat.msg)?'':'emoji'}" role="status" data-at="${chat.at}">${reactions[chat.msg]}</div>`)
+ }
+ const key=state.seats[i].ava
+ if(heard.get(key)!==chat.at){
+  heard.set(key,chat.at)
+  if(isVoice(chat.msg))speak('chat'+(chat.msg-8))
+ }
+}
 function badges(){
  const g=state?.g
- if(!g)return
- if(!g.lastScore&&!g.chat)return
+ if(state?.phase==='room'){
+  document.querySelectorAll('.chair').forEach((el,i)=>showMessage(el,i,state.seats[i]?.chat))
+  return
+ }
+ if(!g||!g.lastScore&&!g.chat)return
  document.querySelectorAll('.person').forEach(el=>{
-  const i=+el.dataset.seat,chat=g.chat?.[i],sc=g.lastScore
-  if(chat&&now()-chat.at<3150){
-   if(el.querySelector('.bubble')?.dataset.at!==String(chat.at)){
-    el.querySelector('.bubble')?.remove()
-    el.insertAdjacentHTML('beforeend',`<div class="bubble ${chat.msg<8?'emoji':''}" data-at="${chat.at}">${reactions[chat.msg]}</div>`)
-   }
-   if(heard.get(i)!==chat.at){
-    heard.set(i,chat.at)
-    if(chat.msg>=8)speak('chat'+(chat.msg-8))
-   }
-  }else el.querySelector('.bubble')?.remove()
+  const i=+el.dataset.seat,sc=g.lastScore
+  showMessage(el,i,g.chat?.[i])
   if(sc?.by===i&&now()-sc.at<2650){
    if(el.querySelector('.gain')?.dataset.at!==String(sc.at)){
     el.querySelector('.gain')?.remove()
@@ -139,7 +150,7 @@ function rules(){
  <h3>怎么出牌</h3>顺时针出牌，单张、对子、三张只能用更大的同类型牌或炸弹压。可以过牌，再轮到自己还能压。没有顺子、连对和三带牌。<p>♥8 ＞ 大王 ＞ 小王 ＞ 2 ＞ A ＞ K … ＞ 3</p>
  <h3>红桃八与炸弹</h3>♥8 单出只能压单张，任何牌都压不住它。配牌时能代替其他牌，包括王。可拆炸弹，大小王不能混成对子。<p>双红八 ＞ 四王 ＞ 10 炸 … 4 炸 ＞ 五十 K</p>普通炸弹先比张数再比点数。五十 K 不分花色。万能牌只按实际牌面计分。
  <h3>谁来收分</h3>金色圆标表示这张牌的分值。5 值 5 分，10 和 K 各值 10 分。最后无人压牌者收桌分并领出，若已走完，由顺时针下一家领出。出完即定名次。<p>同队包揽前两名直接胜。否则打完第三名的最后一轮，末游已得分和手中余分都归头游。全副 200 分，分多者胜，平分时头游方胜。</p>
- <h3>牌桌操作</h3>点按或横滑选牌。点「理牌」后单张拖动，或先点一张再点目标位置。点「多选」后点选或横滑，再拖动任一已选牌，整组保持原顺序移动。也可以先选好牌再点「理牌」。点「完成」退出。每家打出的牌放在自己面前，金边标出当前要压的牌。选牌有多种组合时，点击牌型切换。直接划过弃牌堆可推开一片。轻点一张弃牌，再点桌面放下，或按住它单独拖走。再点原牌可取消。位置全桌同步。点笑脸可发表情和语音。手机默认横屏，竖着拿时可切换。每手限时 60 秒，超时自动过牌，领出时自动出最小单张。</article>`)
+ <h3>牌桌操作</h3>点按或横滑选牌。点「理牌」后单张拖动，或先点一张再点目标位置。点「多选」后点选或横滑，再拖动任一已选牌，整组保持原顺序移动。也可以先选好牌再点「理牌」。点「完成」退出。每家打出的牌放在自己面前，金边标出当前要压的牌。选牌有多种组合时，点击牌型切换。直接划过弃牌堆可推开一片。轻点一张弃牌，再点桌面放下，或按住它单独拖走。再点原牌可取消。位置全桌同步。进房后点右上角「聊天」，点表情或语音快捷语即可发送。手机默认横屏，竖着拿时可切换。每手限时 60 秒，超时自动过牌，领出时自动出最小单张。</article>`)
 }
 function records(){
  popup('stats','我的战绩',`<div class="profile">${av(who)}<b>${who.nick}</b></div><div class="metrics">${[['对局',stats.played],['胜局',stats.wins],['胜率',stats.played?Math.round(stats.wins*100/stats.played)+'%':'—'],['头游',stats.first],['一打三胜',stats.solo],['累计抓分',stats.total],['出炸次数',stats.bombs],['负局',stats.played-stats.wins]].map(([n,x])=>`<div>${n}<strong>${x}</strong></div>`).join('')}</div><small>战绩保存在当前浏览器，含单人练习。</small>`)
@@ -150,7 +161,7 @@ function share(){
  popup('share','邀请牌友',`<div class="invite"><div>房间号</div><strong>${state.code}</strong>${q.createSvgTag({scalable:true,cellSize:4,margin:10})}<p>${state.lan?'连接同一 Wi-Fi 后扫码加入':'扫码或输入房间号加入'}</p>${btn('copy','复制邀请链接','primary full','copy')}</div>`)
 }
 function topbar(){
- return `<header class="bar gamebar"><nav>${ib('exit','离开牌桌','logout')}${state.solo?'<b>单人练习</b>':btn('share',state.code,'code','qrcode')}<small>第 ${state.phase==='room'?state.round+1:state.round} 局</small></nav><nav>${rotateBtn()}${state.g&&state.phase!=='end'?btn('talk',chatIcon,'round talk','','aria-label="表情与快捷语" title="表情与快捷语"'):''}${ib('rules','玩法','book-2')}${ib('audio','声音设置',prefs.fx||prefs.voice?'volume':'volume-off')}</nav></header>`
+ return `<header class="bar gamebar"><nav>${ib('exit','离开牌桌','logout')}${state.solo?'<b>单人练习</b>':btn('share',state.code,'code','qrcode')}<small>第 ${state.phase==='room'?state.round+1:state.round} 局</small></nav><nav>${rotateBtn()}${state.phase!=='end'?btn('talk',chatIcon+'聊天','talk','','aria-haspopup="dialog" title="发表情和语音快捷语"'):''}${ib('rules','玩法','book-2')}${ib('audio','声音设置',prefs.fx||prefs.voice?'volume':'volume-off')}</nav></header>`
 }
 function lobby(){
  let s=state
@@ -161,7 +172,7 @@ function lobby(){
  ${s.swap?.to===s.me?`<div class="request">${s.seats[s.swap.from].nick} 请求换座 ${btn('no','拒绝','light')}${btn('yes','同意','primary')}</div>`:''}</section>`
 }
 const request=async a=>{
- if(a.solo||a.code==='solo')return (await import('./local.js?v=2.4')).practice({...who,...a})
+ if(a.solo||a.code==='solo')return (await import('./local.js?v=2.5')).practice({...who,...a})
  const res=await fetch('https://hongtao8-table-6238.dearzxc17879708798.chatgpt.site/api/table',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...who,...a}),signal:AbortSignal.timeout(9000)})
  if(!res.ok)throw Error('网络连接异常')
  return res.json()
@@ -207,8 +218,8 @@ function accept(r){
   root.innerHTML=`<div class="center"><h2>已排队 · ${r.code}</h2><p>本局结束后入座，不会接管正在打牌的电脑。</p>${btn('leave','退出排队','gold')}</div>`;return
  }
  if(r.phase==='room'){
-  if(dialogName==='end'||dialogName==='talk')close()
-  root.innerHTML=lobby();return
+  if(dialogName==='end')close()
+  root.innerHTML=lobby();badges();return
  }
  const g=r.g
  if(orderId!==g.id){
@@ -399,6 +410,7 @@ function refreshSelection(){
  $('.type').innerHTML=label();$('.actions').innerHTML=actions();tick()
 }
 function tick(){
+ if(state?.phase==='room')return badges()
  if(!state?.g)return
  badges()
  const {phase,g,me}=state

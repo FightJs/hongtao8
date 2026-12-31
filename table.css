@@ -749,3 +749,36 @@ body.wide .felt{--lower:55px}
  body:not(.turn) .arranging .actions{bottom:52px;gap:6px}
  body:not(.turn) .arranging .actions .groupMode{height:32px;min-width:0}
 }
+
+/* Keep chat visible from joining the room through the last hand. */
+.gamebar .talk{
+ height:43px;padding:0 15px;gap:6px;border-radius:24px;border:1px solid #ffdfa2;
+ background:linear-gradient(#ffedc4,#f0bf75);box-shadow:inset 0 1px 1px #fff6d0,0 2px 4px #30140680;
+ color:#54280f;font-weight:700;font-size:16px
+}
+.gamebar .talk svg{width:21px;height:21px}
+body.wide .gamebar .talk{height:36px;font-size:14px;padding:0 11px;gap:4px}
+body.tight .gamebar .talk{height:33px;padding:0 9px}
+.chair .bubble{
+ position:absolute;top:4px;left:50%;transform:translateX(-50%);z-index:2;
+ background:#fff4d6;color:#60230c;white-space:nowrap;font-size:14px;font-weight:600;
+ padding:6px 9px;border-radius:10px;box-shadow:0 2px 5px #210e0685;pointer-events:none
+}
+.chair .bubble.emoji{font-size:25px;padding:1px 7px}
+body.wide .chair .bubble{font-size:13px;top:-8px}
+body.wide .chair .bubble.emoji{font-size:23px}
+@media(orientation:portrait) and (max-width:600px){
+ body:not(.turn) .gamebar .talk{height:37px;padding-inline:9px;font-size:14px;gap:4px}
+ body:not(.turn) .gamebar .code svg{display:none}
+}
+@media(orientation:portrait) and (max-width:359px){
+ body:not(.turn) .gamebar .talk svg{display:none}
+ body:not(.turn) .gamebar .talk{padding-inline:6px}
+ body:not(.turn) .gamebar .code{font-size:13px;padding-inline:5px}
+}
+body.wide dialog:has(.faces){padding:10px 15px 12px}
+body.wide dialog:has(.faces) header{margin-bottom:7px}
+body.wide .faces,body.wide .phrases{gap:6px}
+body.wide .faces button{min-height:38px}
+body.wide .phrases button{height:34px;min-height:34px}
+body.wide .self .bubble{left:78px;bottom:calc(100% + 6px)}

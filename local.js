@@ -223,6 +223,11 @@ function create(code, a, now) {
   if (a.solo) begin(r, now);
   return r;
 }
+function message(last, msg, now) {
+  check(Number.isInteger(msg) && msg >= 0 && msg < 23, "\u8BF7\u9009\u62E9\u8868\u60C5\u6216\u5FEB\u6377\u8BED");
+  check(!last || now - last.at >= 1700, "\u7A0D\u7B49\u4E00\u4E0B\u518D\u53D1\u5427");
+  return { at: now, msg };
+}
 function begin(r, now) {
   delete r.recap;
   r.round++;
@@ -232,6 +237,7 @@ function begin(r, now) {
   r.seats.forEach((p, i) => {
     r.g.ready[i] = +!!p.bot;
     p.ready = !!p.bot;
+    delete p.chat;
   });
 }
 function promote(r) {
@@ -334,7 +340,9 @@ function apply(r, a, now) {
     advance(r, now);
     return;
   }
-  if (a.op === "again") {
+  if (a.op === "chat" && room) {
+    p.chat = message(p.chat, a.msg, now);
+  } else if (a.op === "again") {
     check(r.phase === "end" || room);
     if (r.recap) r.recap.pending = r.recap.pending.filter((k) => k !== a.key);
     if (!room) {
@@ -379,10 +387,9 @@ function apply(r, a, now) {
       check(r.phase === "play");
       p.auto = !p.auto;
     } else if (a.op === "chat") {
-      check(["sort", "play"].includes(r.phase) && Number.isInteger(a.msg) && a.msg >= 0 && a.msg < 15);
+      check(["sort", "play"].includes(r.phase));
       g.chat ??= {};
-      check(!g.chat[i] || now - g.chat[i].at >= 1700, "\u7A0D\u7B49\u4E00\u4E0B\u518D\u53D1\u5427");
-      g.chat[i] = { at: now, msg: a.msg };
+      g.chat[i] = message(g.chat[i], a.msg, now);
     } else if (a.op === "push") {
       check(r.phase === "play" && Array.isArray(a.batch) && a.batch.length <= 108);
       const index = new Map(g.pile.map((c) => [c.id, c]));
@@ -423,7 +430,7 @@ function view(r, key, now) {
     solo: r.solo,
     now,
     swap: r.swap,
-    seats: r.seats.map((p) => p ? { nick: p.nick, ava: p.ava, bot: p.bot, ready: p.ready, auto: p.auto || p.left || offline(p, now) } : null),
+    seats: r.seats.map((p) => p ? { nick: p.nick, ava: p.ava, bot: p.bot, ready: p.ready, chat: r.phase === "room" ? p.chat : void 0, auto: p.auto || p.left || offline(p, now) } : null),
     g: r.phase !== "room" && r.g ? publicGame(r.g, me) : null
   };
 }
